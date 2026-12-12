@@ -21,6 +21,14 @@
     return a;
   }
   // normalized comparison for Type mode
+  function nickParts(st) {
+    return String(st.nickname).split('/').map(x => x.trim()).filter(Boolean);
+  }
+  function nickMatch(input, st) {
+    const n = norm(input);
+    return nickParts(st).some(p => norm(p) === n);
+  }
+
   function norm(s) {
     return String(s).toLowerCase()
       .replace(/\bst\.?\s+/g, 'saint ')
@@ -131,7 +139,6 @@
       { label: 'State',            val: st.name,     ipa: st.ipaState,    ru: st.ruState, tr: null },
       { label: 'Capital',          val: st.capital,  ipa: st.ipaCapital, ru: st.ruCapital, tr: null },
       { label: 'Nickname',         val: st.nickname, ipa: st.ipaNick,    ru: st.ruNick,   tr: st.nickRu },
-      { label: 'Nicknames (ref.)', val: r.britNicks || '—', ipa: null, ru: null, tr: null },
       { label: 'Population (2020)',val: r.pop2020 || '—', ipa: null, ru: null, tr: null },
       { label: 'Population (2025 est.)', val: r.pop2025 || '—', ipa: null, ru: null, tr: null },
       { label: 'Admitted to the Union', val: r.admitted || '—', ipa: null, ru: null, tr: null }
@@ -207,12 +214,42 @@
     };
   }
 
+  function capPool() {
+    return STATES.map(s => s.capital);
+  }
+  function nickPool() {
+    const out = [];
+    STATES.forEach(s => nickParts(s).forEach(n => { if (out.indexOf(n) < 0) out.push(n); }));
+    return out;
+  }
   function optionsHTML(st, kind) {
-    const correct = kind === 'cap' ? st.capital : st.nickname;
-    const pool = STATES.map(s => kind === 'cap' ? s.capital : s.nickname);
-    const opts = pickOptions(correct, pool, 4);
+    let correctList, pool;
+    if (kind === 'cap') { correctList = [st.capital]; pool = capPool(); }
+    else { correctList = nickParts(st); pool = nickPool(); }
+
+    // all valid correct values for this state, others are distractors
+    const okNorms = correctList.map(norm);
+    const distractorPool = pool.filter(x => okNorms.indexOf(norm(x)) < 0);
+
+    // Exactly 4 options. If the state has several nicknames, sometimes show an
+    // alternate spelling as the correct one, so the learner gets used to both.
+    let correctsToShow = [correctList[0]];
+    if (correctList.length > 1 && Math.random() < 0.5) {
+      correctsToShow = [correctList[Math.floor(Math.random() * correctList.length)]];
+    }
+    const okShowNorms = correctsToShow.map(norm);
+    const picked = correctsToShow.slice();
+    const distractors = distractorPool.filter(x => okShowNorms.indexOf(norm(x)) < 0);
+    while (picked.length < 4 && distractors.length) {
+      const cand = distractors.splice(Math.floor(Math.random() * distractors.length), 1)[0];
+      picked.push(cand);
+    }
+    const opts = shuffle(picked);
     let h = '<div class="opt-grid" data-kind="' + kind + '">';
-    opts.forEach(o => { h += '<button class="opt" data-val="' + o.replace(/"/g, '&quot;') + '">' + o + '</button>'; });
+    opts.forEach(o => {
+      const isOk = okNorms.indexOf(norm(o)) >= 0 ? '1' : '0';
+      h += '<button class="opt" data-ok="' + isOk + '" data-val="' + o.replace(/"/g, '&quot;') + '">' + o + '</button>';
+    });
     h += '</div>';
     return h;
   }
@@ -233,29 +270,27 @@
       const buttons = grid.querySelectorAll('.opt');
       buttons.forEach(b => {
         b.disabled = true;
-        const val = b.getAttribute('data-val');
-        if (val === correct) b.classList.add('correct');
+        if (b.getAttribute('data-ok') === '1') b.classList.add('correct');
         else if (b === chosen) b.classList.add('wrong');
       });
+      const isOk = chosen.getAttribute('data-ok') === '1';
       const fb = $(fbSel);
-      if (chosen.getAttribute('data-val') === correct) {
-        fb.innerHTML = '<div class="feedback ok">✓ Correct!</div>';
-      } else {
-        fb.innerHTML = '<div class="feedback bad">✗ Correct answer: ' + correct + '</div>';
-      }
+      fb.innerHTML = isOk
+        ? '<div class="feedback ok">✓ Correct!</div>'
+        : '<div class="feedback bad">✗ Correct answer: ' + correct + '</div>';
     }
     const capGrid = $('.opt-grid[data-kind=cap]');
     const nickGrid = $('.opt-grid[data-kind=nick]');
     capGrid.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (capDone) return; capDone = true;
-      const ok = b.getAttribute('data-val') === st.capital;
+      const ok = b.getAttribute('data-ok') === '1';
       if (ok) session.capOk++;
       lock(capGrid, b, st.capital, '#cap-fb');
       if (capDone && nickDone) reveal(st);
     });
     nickGrid.querySelectorAll('.opt').forEach(b => b.onclick = () => {
       if (nickDone) return; nickDone = true;
-      const ok = b.getAttribute('data-val') === st.nickname;
+      const ok = b.getAttribute('data-ok') === '1';
       if (ok) session.nickOk++;
       lock(nickGrid, b, st.nickname, '#nick-fb');
       if (capDone && nickDone) reveal(st);
@@ -269,17 +304,18 @@
     $('#nick-fb').after(checkBtn);
     function check() {
       const capOk = norm(capInput.value) === norm(st.capital);
-      const nickOk = norm(nickInput.value) === norm(st.nickname);
+      const nickOk = nickMatch(nickInput.value, st);
       if (capOk) { session.capOk++; capInput.classList.add('ok'); }
       else { capInput.classList.add('bad'); capInput.value = st.capital; }
       if (nickOk) { session.nickOk++; nickInput.classList.add('ok'); }
-      else { nickInput.classList.add('bad'); nickInput.value = st.nickname; }
+      else { nickInput.classList.add('bad'); nickInput.value = nickParts(st)[0]; }
       $('#cap-fb').innerHTML = capOk
         ? '<div class="feedback ok">✓ Correct!</div>'
         : '<div class="feedback bad">✗ Correct answer: ' + st.capital + '</div>';
-      $('#nick-fb').innerHTML = nickOk
+      $('#nick-fb').innerHTML = (nickOk
         ? '<div class="feedback ok">✓ Correct!</div>'
-        : '<div class="feedback bad">✗ Correct answer: ' + st.nickname + '</div>';
+        : '<div class="feedback bad">✗ Correct answer: ' + nickParts(st)[0] + '</div>') +
+        (nickParts(st).length > 1 ? '<div class="feedback note">Accepted: ' + st.nickname + '</div>' : '');
       capInput.disabled = true; nickInput.disabled = true;
       checkBtn.disabled = true; checkBtn.style.display = 'none';
       reveal(st);
