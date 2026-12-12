@@ -164,14 +164,83 @@
            '</details>';
   }
 
+  function esc(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // full-screen photo viewer
+  function openLightbox(src, caption) {
+    const lb = el('div', 'lightbox');
+    lb.innerHTML = '<img src="' + src + '" alt="' + esc(caption) + '"><div class="lb-cap">' + esc(caption) + '</div>' +
+                   '<span class="lb-close">✕</span>';
+    lb.onclick = () => lb.remove();
+    document.body.appendChild(lb);
+  }
+
+  function galleryHTML(r, st) {
+    const sights = r.sights || [];
+    if (!sights.length) return '';
+    let cards = '';
+    sights.forEach(s => {
+      cards += '<div class="gal-card" data-src="' + s.photo + '" data-cap="' + esc(s.name + ' — ' + s.city) + '">' +
+                 '<div class="gal-img"><img loading="lazy" src="' + s.photo + '" alt="' + esc(s.name) + '"></div>' +
+                 '<div class="gal-cap"><b>' + esc(s.name) + '</b><span>' + esc(s.city) + '</span></div>' +
+               '</div>';
+    });
+    return '<div class="sec-head">Photos of ' + esc(st.name) + '</div>' +
+           '<div class="gallery">' + cards + '</div>';
+  }
+
+  function attractionsHTML(r) {
+    const sights = r.sights || [];
+    if (!sights.length) return '';
+    let items = '';
+    sights.forEach((s, i) => {
+      items += '<div class="attr-item" data-src="' + s.photo + '" data-cap="' + esc(s.name + ' — ' + s.city) + '">' +
+                 '<div class="attr-img"><img loading="lazy" src="' + s.photo + '" alt="' + esc(s.name) + '"></div>' +
+                 '<div class="attr-body">' +
+                   '<div class="attr-name">' + (i + 1) + '. ' + esc(s.name) + '</div>' +
+                   '<div class="attr-city">' + esc(s.city) + '</div>' +
+                   '<div class="attr-desc">' + esc(s.desc) + '</div>' +
+                 '</div>' +
+               '</div>';
+    });
+    return '<div class="attr-box">' +
+             '<h4>Top attractions</h4>' +
+             '<p class="attr-lead">The landmarks and places ' + 'this state is best known for.</p>' +
+             items +
+           '</div>';
+  }
+
   function renderDetail(st) {
     setTitle(st.name); setProgress(0); clearCounter();
     const r = (window.REF && window.REF[st.name]) || {};
     const dash = v => (v === undefined || v === null || v === '') ? '—' : v;
-    const rows = [
-      { label: 'State',            val: st.name,     ipa: st.ipaState,    ru: st.ruState, tr: null },
-      { label: 'Capital',          val: st.capital,  ipa: st.ipaCapital, ru: st.ruCapital, tr: null },
-      { label: 'Nickname',         val: st.nickname, ipa: st.ipaNick,    ru: st.ruNick,   tr: st.nickRu },
+
+    function pron(row) {
+      if (!row.ipa) return '';
+      let out = '<span class="ipa">' + row.ipa + '</span> <span class="ru">' + row.ru + '</span>';
+      if (row.tr) out += ' <em>(' + row.tr + ')</em>';
+      return out;
+    }
+    function table(rows) {
+      let body = '';
+      rows.forEach(row => {
+        body += '<tr><td class="rt-label">' + row.label + '</td>' +
+                '<td class="rt-val">' + row.val + '</td>' +
+                '<td class="rt-pron">' + pron(row) + '</td></tr>';
+      });
+      return '<table class="ref-table"><thead><tr>' +
+             '<th>Field</th><th>Value</th><th>Pronunciation</th>' +
+             '</tr></thead><tbody>' + body + '</tbody></table>';
+    }
+
+    const basics = [
+      { label: 'State',    val: st.name,    ipa: st.ipaState,   ru: st.ruState,   tr: null },
+      { label: 'Capital',  val: st.capital, ipa: st.ipaCapital, ru: st.ruCapital, tr: null },
+      { label: 'Nickname', val: st.nickname, ipa: st.ipaNick,   ru: st.ruNick,    tr: st.nickRu }
+    ];
+    const extras = [
       { label: 'Region',           val: dash(r.region) },
       { label: 'Largest city',     val: dash(r.largestCity) },
       { label: 'Population (2020)',val: dash(r.pop2020) },
@@ -182,17 +251,19 @@
       { label: 'State flower',     val: dash(r.flower) },
       { label: 'Top industry',     val: dash(r.industry) }
     ];
-    let body = '';
-    rows.forEach(row => {
-      let pron = '';
-      if (row.ipa) {
-        pron = '<span class="ipa">' + row.ipa + '</span> <span class="ru">' + row.ru + '</span>';
-        if (row.tr) pron += ' <em>(' + row.tr + ')</em>';
-      }
-      body += '<tr><td class="rt-label">' + row.label + '</td>' +
-              '<td class="rt-val">' + row.val + '</td>' +
-              '<td class="rt-pron">' + pron + '</td></tr>';
-    });
+
+    const nickTitle = st.nickname.split('/')[0].trim();
+    const nickSection = r.nickOrigin
+      ? '<details class="sec nick-sec" open>' +
+          '<summary><span class="sec-ico">★</span>Why is it called “' + esc(nickTitle) + '”?</summary>' +
+          '<div class="nick-body">' + esc(r.nickOrigin) + '</div>' +
+        '</details>'
+      : '';
+    const extraSection =
+      '<details class="sec addl-sec">' +
+        '<summary><span class="sec-ico">≡</span>Additional Facts</summary>' +
+        '<div class="addl-body">' + table(extras) + '</div>' +
+      '</details>';
 
     const v = el('div', 'view active');
     v.innerHTML =
@@ -201,17 +272,22 @@
         '<h2>' + st.name + '</h2>' +
         '<div class="abbr2">' + st.abbr + ' · FIPS ' + st.fips + '</div>' +
         '<div class="map-box">' + buildMapSVG(st.fips) + '</div>' +
-        '<table class="ref-table"><thead><tr>' +
-          '<th>Field</th><th>Value</th><th>Pronunciation</th>' +
-        '</tr></thead><tbody>' + body + '</tbody></table>' +
+        galleryHTML(r, st) +
+        table(basics) +
+        nickSection +
+        extraSection +
         '<div class="history-box">' +
           '<h4>How it became a state</h4>' +
           historyParas(r) +
           historySteps(r) +
         '</div>' +
-        '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia and the Congressional Research Service (R47747, “Admission of States to the Union”) — shown for info only, not used in the Quiz/Type tests.</p>' +
+        attractionsHTML(r) +
+        '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia and the Congressional Research Service (R47747, “Admission of States to the Union”); photos from Wikimedia Commons. Shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
+    v.querySelectorAll('.gal-card, .attr-item').forEach(card => {
+      card.onclick = () => openLightbox(card.getAttribute('data-src'), card.getAttribute('data-cap'));
+    });
     mount(v);
   }
 
