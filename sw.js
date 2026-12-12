@@ -1,12 +1,13 @@
-const CACHE = 'usstates-v3';
+const CACHE = 'usstates-v4';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './states.js', './map.js', './ref.js',
   './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {
+  self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) => c.addAll(ASSETS).catch(() => {}))
   );
 });
 
@@ -18,19 +19,27 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Network-first: always try to fetch the newest version.
+// Only fall back to the cache when the network is unavailable (offline).
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+
   e.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
         return res;
-      }).catch(() => {
-        if (req.mode === 'navigate') return caches.match('./index.html');
-      });
-    })
+      })
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('./index.html');
+          return new Response('', { status: 504, statusText: 'Offline' });
+        })
+      )
   );
 });
