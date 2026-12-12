@@ -57,9 +57,10 @@
       '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
     for (const id in MAP.paths) {
       const sel = id === fips;
+      // colours come from CSS variables so the map follows the light/dark theme
       s += '<path d="' + MAP.paths[id] + '" ' +
-        (sel ? 'fill="#e63946"' : 'fill="#c9d6df"') +
-        ' stroke="#5b6b78" stroke-width="0.6"/>';
+        'style="fill:' + (sel ? 'var(--accent)' : 'var(--map-land)') + ';stroke:var(--map-stroke)" ' +
+        'stroke-width="0.6"/>';
     }
     s += '</svg>';
     return s;

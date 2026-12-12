@@ -15,7 +15,18 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" type="image/png" href="icon-192.png">
 
-  <link rel="stylesheet" href="styles.css?v=5">
+  <script>
+    // Apply the saved theme as early as possible to avoid a flash of the wrong colour.
+    (function () {
+      try {
+        var saved = localStorage.getItem('theme');
+        var dark = saved ? saved === 'dark'
+          : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <div id="topbar">
@@ -23,19 +34,43 @@
     <span id="title">US States Learner</span>
     <span class="spacer"></span>
     <span class="counter"></span>
-    <span class="ver" title="App version">v5</span>
+    <button id="themeBtn" title="Toggle dark theme" aria-label="Toggle dark theme">
+      <span id="themeIcon">🌙</span>
+    </button>
+    <span class="ver" title="App version">v6</span>
   </div>
   <div id="progressWrap"><div id="progressBar"></div></div>
   <div id="app"></div>
 
-  <script src="states.js?v=5"></script>
-  <script src="map.js?v=5"></script>
-  <script src="ref.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="states.js?v=6"></script>
+  <script src="map.js?v=6"></script>
+  <script src="ref.js?v=6"></script>
+  <script src="app.js?v=6"></script>
   <script>
+    // Theme toggle
+    (function () {
+      var btn = document.getElementById('themeBtn');
+      var icon = document.getElementById('themeIcon');
+      function paint() {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (icon) icon.textContent = dark ? '☀️' : '🌙';
+        if (btn) btn.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      }
+      paint();
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          var next = dark ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch (e) {}
+          paint();
+        });
+      }
+    })();
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=5').then(function (reg) {
+        navigator.serviceWorker.register('sw.js?v=6').then(function (reg) {
           if (reg && reg.update) reg.update();
         }).catch(function () {});
       });
