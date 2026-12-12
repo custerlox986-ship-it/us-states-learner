@@ -222,6 +222,15 @@
     STATES.forEach(s => nickParts(s).forEach(n => { if (out.indexOf(n) < 0) out.push(n); }));
     return out;
   }
+  // Which state does a given option value belong to?
+  function stateOfValue(val, kind) {
+    const v = norm(val);
+    const hit = STATES.find(s2 => kind === 'cap'
+      ? norm(s2.capital) === v
+      : nickParts(s2).some(n => norm(n) === v));
+    return hit ? hit.name : null;
+  }
+
   function optionsHTML(st, kind) {
     let correctList, pool;
     if (kind === 'cap') { correctList = [st.capital]; pool = capPool(); }
@@ -248,7 +257,10 @@
     let h = '<div class="opt-grid" data-kind="' + kind + '">';
     opts.forEach(o => {
       const isOk = okNorms.indexOf(norm(o)) >= 0 ? '1' : '0';
-      h += '<button class="opt" data-ok="' + isOk + '" data-val="' + o.replace(/"/g, '&quot;') + '">' + o + '</button>';
+      const owner = stateOfValue(o, kind);
+      const ownerAttr = owner ? ' data-owner="' + owner.replace(/"/g, '&quot;') + '"' : '';
+      h += '<button class="opt" data-ok="' + isOk + '" data-val="' + o.replace(/"/g, '&quot;') + '"' +
+           ownerAttr + '>' + o + '</button>';
     });
     h += '</div>';
     return h;
@@ -275,9 +287,16 @@
       });
       const isOk = chosen.getAttribute('data-ok') === '1';
       const fb = $(fbSel);
-      fb.innerHTML = isOk
-        ? '<div class="feedback ok">✓ Correct!</div>'
-        : '<div class="feedback bad">✗ Correct answer: ' + correct + '</div>';
+      if (isOk) {
+        fb.innerHTML = '<div class="feedback ok">✓ Correct!</div>';
+      } else {
+        const owner = chosen.getAttribute('data-owner');
+        const yours = chosen.getAttribute('data-val');
+        fb.innerHTML =
+          '<div class="feedback bad">✗ You picked: ' + yours +
+            (owner ? ' — that belongs to ' + owner : '') + '</div>' +
+          '<div class="feedback ok">✓ Correct answer: ' + correct + '</div>';
+      }
     }
     const capGrid = $('.opt-grid[data-kind=cap]');
     const nickGrid = $('.opt-grid[data-kind=nick]');

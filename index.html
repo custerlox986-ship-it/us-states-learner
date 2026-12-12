@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" type="image/png" href="icon-192.png">
 
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div id="topbar">
@@ -23,19 +23,19 @@
     <span id="title">US States Learner</span>
     <span class="spacer"></span>
     <span class="counter"></span>
-    <span class="ver" title="App version">v4</span>
+    <span class="ver" title="App version">v5</span>
   </div>
   <div id="progressWrap"><div id="progressBar"></div></div>
   <div id="app"></div>
 
-  <script src="states.js?v=4"></script>
-  <script src="map.js?v=4"></script>
-  <script src="ref.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="states.js?v=5"></script>
+  <script src="map.js?v=5"></script>
+  <script src="ref.js?v=5"></script>
+  <script src="app.js?v=5"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=4').then(function (reg) {
+        navigator.serviceWorker.register('sw.js?v=5').then(function (reg) {
           if (reg && reg.update) reg.update();
         }).catch(function () {});
       });
