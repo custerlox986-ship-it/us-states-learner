@@ -1,0 +1,304 @@
+'use strict';
+(function () {
+  const STATES = window.STATES;          // 50 states
+  const MAP = window.US_MAP;             // {viewBox, paths:{fips:d}}
+  const $ = (s, r) => (r || document).querySelector(s);
+  const app = () => document.getElementById('app');
+
+  // ---------- small helpers ----------
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  // normalized comparison for Type mode
+  function norm(s) {
+    return String(s).toLowerCase()
+      .replace(/\bst\.?\s+/g, 'saint ')
+      .replace(/^the\s+/, '')
+      .replace(/[^a-z0-9 ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function pickOptions(correct, pool, n) {
+    const others = shuffle(pool.filter(x => x !== correct)).slice(0, n - 1);
+    return shuffle([correct].concat(others));
+  }
+  function setProgress(p) {
+    document.getElementById('progressBar').style.width = (p * 100) + '%';
+  }
+  function setTitle(t) { document.getElementById('title').textContent = t; }
+  function showCounter(t) {
+    const c = $('#topbar .counter');
+    if (c) c.textContent = t;
+  }
+  function clearCounter() { showCounter(''); }
+
+  // ---------- map ----------
+  function buildMapSVG(fips) {
+    let s = '<svg class="usmap" viewBox="' + MAP.viewBox +
+      '" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
+    for (const id in MAP.paths) {
+      const sel = id === fips;
+      s += '<path d="' + MAP.paths[id] + '" ' +
+        (sel ? 'fill="#e63946"' : 'fill="#c9d6df"') +
+        ' stroke="#5b6b78" stroke-width="0.6"/>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  // ---------- transcription block (shared) ----------
+  function transcriptionHTML(st) {
+    return '<div class="transcription">' +
+      '<h4>Pronunciation &amp; meaning</h4>' +
+      transRow(st.name, st.ipaState, st.ruState, null) +
+      transRow(st.capital, st.ipaCapital, st.ruCapital, null) +
+      transRow(st.nickname, st.ipaNick, st.ruNick, st.nickRu) +
+      '</div>';
+  }
+  function transRow(name, ipa, ru, translation) {
+    let t = '<div class="trans-row"><span class="tname">' + name + '</span> — ' +
+      '<span class="ipa">' + ipa + '</span> &nbsp; <span class="ru">' + ru + '</span>';
+    if (translation) t += ' &nbsp;<em>(' + translation + ')</em>';
+    t += '</div>';
+    return t;
+  }
+
+  // ---------- views ----------
+  function renderHome() {
+    setTitle('US States Learner');
+    setProgress(0); clearCounter();
+    const v = el('div', 'view active');
+    const cards = [
+      { ico: '🔎', title: 'Explore', slug: 'explore', desc: 'Alphabetical list of states. Tap a state to see its capital, nickname and location on the US map.' },
+      { ico: '✅', title: 'Quiz', slug: 'quiz', desc: 'Multiple choice. 50 states in random order — pick the capital and the nickname.' },
+      { ico: '⌨️', title: 'Type It', slug: 'typeit', desc: 'Same idea, but type the answers yourself. Great for spelling practice.' }
+    ];
+    v.innerHTML =
+      '<h1 class="app-title">US States Learner</h1>' +
+      '<p class="subtitle">Learn all 50 state capitals &amp; nicknames</p>' +
+      '<div class="menu-grid">' +
+        cards.map(c => menuCard(c.ico, c.title, c.slug, c.desc)).join('') +
+      '</div>';
+    v.querySelector('[data-go="explore"]').onclick = renderExplore;
+    v.querySelector('[data-go="quiz"]').onclick = () => startSession('quiz');
+    v.querySelector('[data-go="typeit"]').onclick = () => startSession('type');
+    mount(v);
+  }
+  function menuCard(ico, title, slug, desc) {
+    return '<button class="menu-card" data-go="' + slug + '">' +
+      '<div class="mc-ico">' + ico + '</div>' +
+      '<div class="mc-title">' + title + '</div>' +
+      '<div class="mc-desc">' + desc + '</div></button>';
+  }
+
+  // ---- Explore ----
+  function renderExplore() {
+    setTitle('Explore'); setProgress(0); clearCounter();
+    const v = el('div', 'view active');
+    const search = el('input', 'search-box');
+    search.placeholder = 'Search a state...';
+    const list = el('div', 'state-list');
+    v.appendChild(search); v.appendChild(list);
+    function draw(filter) {
+      list.innerHTML = '';
+      STATES.filter(s => s.name.toLowerCase().includes(filter.toLowerCase()))
+        .forEach(s => {
+          const row = el('div', 'state-row');
+          row.innerHTML = '<span>' + s.name + '</span><span class="abbr">' + s.abbr + '</span>';
+          row.onclick = () => renderDetail(s);
+          list.appendChild(row);
+        });
+    }
+    search.oninput = () => draw(search.value);
+    draw('');
+    mount(v);
+  }
+  function renderDetail(st) {
+    setTitle(st.name); setProgress(0); clearCounter();
+    const v = el('div', 'view active');
+    v.innerHTML =
+      '<span class="back-link" id="back">‹ Back to list</span>' +
+      '<div class="detail-card">' +
+        '<h2>' + st.name + '</h2>' +
+        '<div class="abbr2">' + st.abbr + ' · FIPS ' + st.fips + '</div>' +
+        '<div class="map-box">' + buildMapSVG(st.fips) + '</div>' +
+        '<div class="fact"><div class="label">Capital</div><div class="value">' + st.capital + '</div>' +
+          '<div class="phon"><span class="ipa">' + st.ipaCapital + '</span> &nbsp; <span class="ru">' + st.ruCapital + '</span></div></div>' +
+        '<div class="fact"><div class="label">Nickname</div><div class="value">' + st.nickname + '</div>' +
+          '<div class="phon"><span class="ipa">' + st.ipaNick + '</span> &nbsp; <span class="ru">' + st.ruNick + '</span></div>' +
+          '<div class="nick-tr">Meaning: ' + st.nickRu + '</div></div>' +
+        transcriptionHTML(st) +
+      '</div>';
+    v.querySelector('#back').onclick = renderExplore;
+    mount(v);
+  }
+
+  // ---- Sessions (Quiz & Type) ----
+  let session = null;
+  function startSession(mode) {
+    const order = shuffle(STATES.map((_, i) => i));
+    session = { mode, order, pos: 0, capOk: 0, nickOk: 0 };
+    renderQuestion();
+  }
+  function renderQuestion() {
+    const idx = session.order[session.pos];
+    const st = STATES[idx];
+    const total = session.order.length;
+    const num = session.pos + 1;
+    setTitle(session.mode === 'quiz' ? 'Quiz' : 'Type It');
+    setProgress(session.pos / total);
+    showCounter(num + ' / ' + total);
+
+    const v = el('div', 'view active');
+    v.innerHTML =
+      '<div class="q-card">' +
+        '<div class="q-state-name">' + st.name + '</div>' +
+        '<div class="q-state-sub">' + st.abbr + ' — locate it on the map</div>' +
+        '<div class="map-box">' + buildMapSVG(st.fips) + '</div>' +
+        '<div class="q-question"><span class="qnum">1.</span> What is the capital of ' + st.name + '?</div>' +
+        (session.mode === 'quiz' ? optionsHTML(st, 'cap') : inputHTML('cap', 'Type the capital…')) +
+        '<div id="cap-fb"></div>' +
+        '<div class="q-question"><span class="qnum">2.</span> What is the nickname of ' + st.name + '?</div>' +
+        (session.mode === 'quiz' ? optionsHTML(st, 'nick') : inputHTML('nick', 'Type the nickname…')) +
+        '<div id="nick-fb"></div>' +
+        '<div id="trans"></div>' +
+        '<button class="btn" id="nextBtn" style="display:none">Next state ›</button>' +
+      '</div>';
+    mount(v);
+
+    if (session.mode === 'quiz') wireQuiz(st);
+    else wireType(st);
+
+    $('#nextBtn').onclick = () => {
+      session.pos++;
+      if (session.pos >= total) renderResult();
+      else renderQuestion();
+    };
+  }
+
+  function optionsHTML(st, kind) {
+    const correct = kind === 'cap' ? st.capital : st.nickname;
+    const pool = STATES.map(s => kind === 'cap' ? s.capital : s.nickname);
+    const opts = pickOptions(correct, pool, 4);
+    let h = '<div class="opt-grid" data-kind="' + kind + '">';
+    opts.forEach(o => { h += '<button class="opt" data-val="' + o.replace(/"/g, '&quot;') + '">' + o + '</button>'; });
+    h += '</div>';
+    return h;
+  }
+  function inputHTML(kind, placeholder) {
+    return '<input class="text-input" id="' + kind + '-input" placeholder="' + placeholder + '" autocomplete="off" autocorrect="off" spellcheck="false">';
+  }
+
+  function reveal(st) {
+    $('#trans').innerHTML = transcriptionHTML(st);
+    const nb = $('#nextBtn');
+    nb.style.display = 'block';
+    nb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function wireQuiz(st) {
+    let capDone = false, nickDone = false;
+    function lock(grid, chosen, correct, fbSel) {
+      const buttons = grid.querySelectorAll('.opt');
+      buttons.forEach(b => {
+        b.disabled = true;
+        const val = b.getAttribute('data-val');
+        if (val === correct) b.classList.add('correct');
+        else if (b === chosen) b.classList.add('wrong');
+      });
+      const fb = $(fbSel);
+      if (chosen.getAttribute('data-val') === correct) {
+        fb.innerHTML = '<div class="feedback ok">✓ Correct!</div>';
+      } else {
+        fb.innerHTML = '<div class="feedback bad">✗ Correct answer: ' + correct + '</div>';
+      }
+    }
+    const capGrid = $('.opt-grid[data-kind=cap]');
+    const nickGrid = $('.opt-grid[data-kind=nick]');
+    capGrid.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      if (capDone) return; capDone = true;
+      const ok = b.getAttribute('data-val') === st.capital;
+      if (ok) session.capOk++;
+      lock(capGrid, b, st.capital, '#cap-fb');
+      if (capDone && nickDone) reveal(st);
+    });
+    nickGrid.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      if (nickDone) return; nickDone = true;
+      const ok = b.getAttribute('data-val') === st.nickname;
+      if (ok) session.nickOk++;
+      lock(nickGrid, b, st.nickname, '#nick-fb');
+      if (capDone && nickDone) reveal(st);
+    });
+  }
+
+  function wireType(st) {
+    const capInput = $('#cap-input');
+    const nickInput = $('#nick-input');
+    const checkBtn = el('button', 'btn secondary', 'Check answers');
+    $('#nick-fb').after(checkBtn);
+    function check() {
+      const capOk = norm(capInput.value) === norm(st.capital);
+      const nickOk = norm(nickInput.value) === norm(st.nickname);
+      if (capOk) { session.capOk++; capInput.classList.add('ok'); }
+      else { capInput.classList.add('bad'); capInput.value = st.capital; }
+      if (nickOk) { session.nickOk++; nickInput.classList.add('ok'); }
+      else { nickInput.classList.add('bad'); nickInput.value = st.nickname; }
+      $('#cap-fb').innerHTML = capOk
+        ? '<div class="feedback ok">✓ Correct!</div>'
+        : '<div class="feedback bad">✗ Correct answer: ' + st.capital + '</div>';
+      $('#nick-fb').innerHTML = nickOk
+        ? '<div class="feedback ok">✓ Correct!</div>'
+        : '<div class="feedback bad">✗ Correct answer: ' + st.nickname + '</div>';
+      capInput.disabled = true; nickInput.disabled = true;
+      checkBtn.disabled = true; checkBtn.style.display = 'none';
+      reveal(st);
+    }
+    checkBtn.onclick = check;
+    capInput.addEventListener('keydown', e => { if (e.key === 'Enter') nickInput.focus(); });
+    nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    setTimeout(() => capInput.focus(), 200);
+  }
+
+  function renderResult() {
+    setTitle('Results'); setProgress(1); clearCounter();
+    const total = session.order.length;
+    const v = el('div', 'view active');
+    v.innerHTML =
+      '<div class="result-card">' +
+        '<h2>You finished all 50 states! 🎉</h2>' +
+        '<div class="result-score">' + session.capOk + ' / ' + total + '</div>' +
+        '<div class="result-sub">Capitals correct</div>' +
+        '<div class="result-score">' + session.nickOk + ' / ' + total + '</div>' +
+        '<div class="result-sub">Nicknames correct</div>' +
+        '<button class="btn" id="again">Play again</button>' +
+        '<button class="btn ghost" id="home">Back to menu</button>' +
+      '</div>';
+    v.querySelector('#again').onclick = () => startSession(session.mode);
+    v.querySelector('#home').onclick = renderHome;
+    mount(v);
+  }
+
+  // ---------- mount ----------
+  function mount(v) {
+    const root = app();
+    root.innerHTML = '';
+    root.appendChild(v);
+  }
+
+  // ---------- top bar wiring ----------
+  document.getElementById('homeBtn').onclick = renderHome;
+
+  // boot
+  renderHome();
+})();
