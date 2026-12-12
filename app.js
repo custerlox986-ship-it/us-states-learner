@@ -139,6 +139,13 @@
     return ['th', 'st', 'nd', 'rd'][Number(n) % 10] || 'th';
   }
 
+  // Long-form history: an array of paragraphs (older data was a single string)
+  function historyParas(r) {
+    if (!r.history) return '<p>\u2014</p>';
+    const paras = Array.isArray(r.history) ? r.history : [r.history];
+    return paras.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+  }
+
   // Congressional paper-trail for one state (CRS R47747, tables 2-5)
   function historySteps(r) {
     const steps = [];
@@ -147,12 +154,14 @@
     if (r.adm)  steps.push(['Admission act', r.adm]);
     if (r.ref)  steps.push(['Statehood vote', r.ref]);
     if (!steps.length) return '';
-    let h = '<dl class="hist-steps">';
+    let rows = '';
     steps.forEach(function (kv) {
-      h += '<dt>' + kv[0] + '</dt><dd>' + kv[1] + '</dd>';
+      rows += '<dt>' + kv[0] + '</dt><dd>' + kv[1] + '</dd>';
     });
-    h += '</dl>';
-    return h;
+    return '<details class="hist-details">' +
+             '<summary>Congressional record &amp; votes</summary>' +
+             '<dl class="hist-steps">' + rows + '</dl>' +
+           '</details>';
   }
 
   function renderDetail(st) {
@@ -197,7 +206,7 @@
         '</tr></thead><tbody>' + body + '</tbody></table>' +
         '<div class="history-box">' +
           '<h4>How it became a state</h4>' +
-          '<p>' + dash(r.history) + '</p>' +
+          historyParas(r) +
           historySteps(r) +
         '</div>' +
         '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia and the Congressional Research Service (R47747, “Admission of States to the Union”) — shown for info only, not used in the Quiz/Type tests.</p>' +

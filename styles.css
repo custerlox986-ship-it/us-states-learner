@@ -207,7 +207,22 @@ h1.app-title { text-align: center; font-size: 26px; margin: 18px 0 4px; color: v
   margin: 0 0 8px; font-size: 12px; text-transform: uppercase;
   letter-spacing: .6px; color: var(--muted);
 }
-.history-box p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); }
+.history-box p { margin: 0 0 10px; font-size: 14px; line-height: 1.6; color: var(--text); }
+.history-box p:last-of-type { margin-bottom: 0; }
+
+/* collapsible congressional record */
+.hist-details { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+.hist-details summary {
+  cursor: pointer; font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .5px; color: var(--muted); list-style: none;
+  display: flex; align-items: center; gap: 6px; user-select: none;
+}
+.hist-details summary::-webkit-details-marker { display: none; }
+.hist-details summary::before {
+  content: '\25B8'; font-size: 10px; transition: transform .15s ease; display: inline-block;
+}
+.hist-details[open] summary::before { transform: rotate(90deg); }
+.hist-details summary:hover { color: var(--heading); }
 
 /* Congressional steps (territory -> enabling act -> admission act -> vote) */
 .hist-steps {
