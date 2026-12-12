@@ -1,6 +1,6 @@
-const CACHE = 'usstates-v1';
+const CACHE = 'usstates-v2';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './states.js', './map.js',
+  './', './index.html', './styles.css', './app.js', './states.js', './map.js', './ref.js',
   './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'
 ];
 

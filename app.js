@@ -126,6 +126,28 @@
   }
   function renderDetail(st) {
     setTitle(st.name); setProgress(0); clearCounter();
+    const r = (window.REF && window.REF[st.name]) || {};
+    const rows = [
+      { label: 'State',            val: st.name,     ipa: st.ipaState,    ru: st.ruState, tr: null },
+      { label: 'Capital',          val: st.capital,  ipa: st.ipaCapital, ru: st.ruCapital, tr: null },
+      { label: 'Nickname',         val: st.nickname, ipa: st.ipaNick,    ru: st.ruNick,   tr: st.nickRu },
+      { label: 'Nicknames (ref.)', val: r.britNicks || '—', ipa: null, ru: null, tr: null },
+      { label: 'Population (2020)',val: r.pop2020 || '—', ipa: null, ru: null, tr: null },
+      { label: 'Population (2025 est.)', val: r.pop2025 || '—', ipa: null, ru: null, tr: null },
+      { label: 'Admitted to the Union', val: r.admitted || '—', ipa: null, ru: null, tr: null }
+    ];
+    let body = '';
+    rows.forEach(row => {
+      let pron = '—';
+      if (row.ipa) {
+        pron = '<span class="ipa">' + row.ipa + '</span> <span class="ru">' + row.ru + '</span>';
+        if (row.tr) pron += ' <em>(' + row.tr + ')</em>';
+      }
+      body += '<tr><td class="rt-label">' + row.label + '</td>' +
+              '<td class="rt-val">' + row.val + '</td>' +
+              '<td class="rt-pron">' + pron + '</td></tr>';
+    });
+
     const v = el('div', 'view active');
     v.innerHTML =
       '<span class="back-link" id="back">‹ Back to list</span>' +
@@ -133,12 +155,10 @@
         '<h2>' + st.name + '</h2>' +
         '<div class="abbr2">' + st.abbr + ' · FIPS ' + st.fips + '</div>' +
         '<div class="map-box">' + buildMapSVG(st.fips) + '</div>' +
-        '<div class="fact"><div class="label">Capital</div><div class="value">' + st.capital + '</div>' +
-          '<div class="phon"><span class="ipa">' + st.ipaCapital + '</span> &nbsp; <span class="ru">' + st.ruCapital + '</span></div></div>' +
-        '<div class="fact"><div class="label">Nickname</div><div class="value">' + st.nickname + '</div>' +
-          '<div class="phon"><span class="ipa">' + st.ipaNick + '</span> &nbsp; <span class="ru">' + st.ruNick + '</span></div>' +
-          '<div class="nick-tr">Meaning: ' + st.nickRu + '</div></div>' +
-        transcriptionHTML(st) +
+        '<table class="ref-table"><thead><tr>' +
+          '<th>Field</th><th>Value</th><th>Pronunciation</th>' +
+        '</tr></thead><tbody>' + body + '</tbody></table>' +
+        '<p class="ref-note">Reference data (population &amp; statehood) from Britannica Kids — shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
     mount(v);

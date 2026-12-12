@@ -82,6 +82,38 @@ h1.app-title { text-align: center; font-size: 26px; margin: 18px 0 4px; color: #
 .phon .ru { color: #2a7f4f; }
 .nick-tr { font-size: 14px; color: #5b6b78; margin-top: 4px; }
 
+/* Explore reference table */
+.ref-table {
+  width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px;
+  border: 1px solid #e3e9f0; border-radius: 12px; overflow: hidden;
+}
+.ref-table thead th {
+  text-align: left; padding: 9px 10px; font-size: 11px; letter-spacing: .6px;
+  text-transform: uppercase; color: #8a98a8; background: #f3f7fb;
+  border-bottom: 1px solid #e3e9f0;
+}
+.ref-table tbody td {
+  padding: 9px 10px; border-bottom: 1px solid #eef2f7; vertical-align: top;
+}
+.ref-table tbody tr:last-child td { border-bottom: none; }
+.ref-table tbody tr:nth-child(even) { background: #fafcfe; }
+.ref-table .rt-label {
+  color: #8a98a8; font-size: 12px; text-transform: uppercase;
+  letter-spacing: .4px; white-space: nowrap; width: 1%;
+}
+.ref-table .rt-val { font-weight: 700; color: #1d3557; }
+.ref-table .rt-pron { color: #3a4a5a; }
+.ref-table .rt-pron .ipa { color: #c1121f; font-family: "Cambria Math", Georgia, serif; }
+.ref-table .rt-pron .ru { color: #2a7f4f; }
+.ref-table .rt-pron em { color: #5b6b78; font-size: 13px; }
+.ref-note { font-size: 12px; color: #8a98a8; margin: 12px 0 0; line-height: 1.45; }
+
+@media (max-width: 560px) {
+  .ref-table { font-size: 13px; }
+  .ref-table thead th:nth-child(3),
+  .ref-table tbody td.rt-pron { display: none; }
+}
+
 /* Quiz / Type */
 .q-card {
   background: #fff; border: 1px solid #e3e9f0; border-radius: 16px;
