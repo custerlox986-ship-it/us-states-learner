@@ -109,9 +109,24 @@ h1.app-title { text-align: center; font-size: 26px; margin: 18px 0 4px; color: #
 .ref-note { font-size: 12px; color: #8a98a8; margin: 12px 0 0; line-height: 1.45; }
 
 @media (max-width: 560px) {
-  .ref-table { font-size: 13px; }
-  .ref-table thead th:nth-child(3),
-  .ref-table tbody td.rt-pron { display: none; }
+  .ref-table { font-size: 13px; display: block; border: none; }
+  .ref-table thead { display: none; }
+  .ref-table tbody { display: block; }
+  .ref-table tbody tr {
+    display: block; background: #fff !important;
+    border: 1px solid #e3e9f0; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px;
+  }
+  .ref-table tbody td {
+    display: block; border: none; padding: 0; width: auto;
+  }
+  .ref-table .rt-label {
+    display: block; padding: 0 0 4px; font-size: 11px;
+  }
+  .ref-table .rt-val { display: block; padding: 0; font-size: 15px; }
+  .ref-table .rt-pron { display: block; padding: 4px 0 0; }
+  .ref-table .rt-pron .ipa,
+  .ref-table .rt-pron .ru { font-size: 14px; }
 }
 
 /* Quiz / Type */

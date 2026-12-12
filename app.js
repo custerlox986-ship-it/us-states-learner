@@ -138,7 +138,7 @@
     ];
     let body = '';
     rows.forEach(row => {
-      let pron = '—';
+      let pron = '';
       if (row.ipa) {
         pron = '<span class="ipa">' + row.ipa + '</span> <span class="ru">' + row.ru + '</span>';
         if (row.tr) pron += ' <em>(' + row.tr + ')</em>';
