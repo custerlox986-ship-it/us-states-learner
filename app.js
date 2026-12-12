@@ -179,7 +179,11 @@
         '<table class="ref-table"><thead><tr>' +
           '<th>Field</th><th>Value</th><th>Pronunciation</th>' +
         '</tr></thead><tbody>' + body + '</tbody></table>' +
-        '<p class="ref-note">Reference data from Britannica (population, statehood) and Crest Capital (region, largest city, area, bird, flower, industry) — shown for info only, not used in the Quiz/Type tests.</p>' +
+        '<div class="history-box">' +
+          '<h4>How it became a state</h4>' +
+          '<p>' + dash(r.history) + '</p>' +
+        '</div>' +
+        '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia’s “Admission to the Union” — shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
     mount(v);
