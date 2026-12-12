@@ -133,16 +133,29 @@
     draw('');
     mount(v);
   }
+  function ordinal(n) {
+    const s2 = Number(n) % 100;
+    if (s2 >= 11 && s2 <= 13) return 'th';
+    return ['th', 'st', 'nd', 'rd'][Number(n) % 10] || 'th';
+  }
+
   function renderDetail(st) {
     setTitle(st.name); setProgress(0); clearCounter();
     const r = (window.REF && window.REF[st.name]) || {};
+    const dash = v => (v === undefined || v === null || v === '') ? '—' : v;
     const rows = [
       { label: 'State',            val: st.name,     ipa: st.ipaState,    ru: st.ruState, tr: null },
       { label: 'Capital',          val: st.capital,  ipa: st.ipaCapital, ru: st.ruCapital, tr: null },
       { label: 'Nickname',         val: st.nickname, ipa: st.ipaNick,    ru: st.ruNick,   tr: st.nickRu },
-      { label: 'Population (2020)',val: r.pop2020 || '—', ipa: null, ru: null, tr: null },
-      { label: 'Population (2025 est.)', val: r.pop2025 || '—', ipa: null, ru: null, tr: null },
-      { label: 'Admitted to the Union', val: r.admitted || '—', ipa: null, ru: null, tr: null }
+      { label: 'Region',           val: dash(r.region) },
+      { label: 'Largest city',     val: dash(r.largestCity) },
+      { label: 'Population (2020)',val: dash(r.pop2020) },
+      { label: 'Capital population (2020)', val: dash(r.capitalPop2020) },
+      { label: 'Land area',        val: dash(r.landArea) },
+      { label: 'Statehood',        val: dash(r.admitted) + (r.order ? ' (' + r.order + ordinal(r.order) + ' state)' : '') },
+      { label: 'State bird',       val: dash(r.bird) },
+      { label: 'State flower',     val: dash(r.flower) },
+      { label: 'Top industry',     val: dash(r.industry) }
     ];
     let body = '';
     rows.forEach(row => {
@@ -166,7 +179,7 @@
         '<table class="ref-table"><thead><tr>' +
           '<th>Field</th><th>Value</th><th>Pronunciation</th>' +
         '</tr></thead><tbody>' + body + '</tbody></table>' +
-        '<p class="ref-note">Reference data (population &amp; statehood) from Britannica Kids — shown for info only, not used in the Quiz/Type tests.</p>' +
+        '<p class="ref-note">Reference data from Britannica (population, statehood) and Crest Capital (region, largest city, area, bird, flower, industry) — shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
     mount(v);
