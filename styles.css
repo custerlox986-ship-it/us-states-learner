@@ -209,6 +209,21 @@ h1.app-title { text-align: center; font-size: 26px; margin: 18px 0 4px; color: v
 }
 .history-box p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--text); }
 
+/* Congressional steps (territory -> enabling act -> admission act -> vote) */
+.hist-steps {
+  margin: 12px 0 0; padding: 12px 0 0; border-top: 1px dashed var(--border);
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline;
+}
+.hist-steps dt {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  color: var(--muted); white-space: nowrap;
+}
+.hist-steps dd { margin: 0; font-size: 13px; color: var(--text); line-height: 1.45; }
+@media (max-width: 460px) {
+  .hist-steps { grid-template-columns: 1fr; gap: 2px; }
+  .hist-steps dd { margin-bottom: 8px; }
+}
+
 @media (max-width: 560px) {
   .ref-table { font-size: 13px; display: block; border: none; }
   .ref-table thead { display: none; }

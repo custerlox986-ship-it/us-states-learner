@@ -139,6 +139,22 @@
     return ['th', 'st', 'nd', 'rd'][Number(n) % 10] || 'th';
   }
 
+  // Congressional paper-trail for one state (CRS R47747, tables 2-5)
+  function historySteps(r) {
+    const steps = [];
+    if (r.terr) steps.push(['Territorial government', r.terr]);
+    if (r.enab) steps.push(['Enabling act', r.enab]);
+    if (r.adm)  steps.push(['Admission act', r.adm]);
+    if (r.ref)  steps.push(['Statehood vote', r.ref]);
+    if (!steps.length) return '';
+    let h = '<dl class="hist-steps">';
+    steps.forEach(function (kv) {
+      h += '<dt>' + kv[0] + '</dt><dd>' + kv[1] + '</dd>';
+    });
+    h += '</dl>';
+    return h;
+  }
+
   function renderDetail(st) {
     setTitle(st.name); setProgress(0); clearCounter();
     const r = (window.REF && window.REF[st.name]) || {};
@@ -182,8 +198,9 @@
         '<div class="history-box">' +
           '<h4>How it became a state</h4>' +
           '<p>' + dash(r.history) + '</p>' +
+          historySteps(r) +
         '</div>' +
-        '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia’s “Admission to the Union” — shown for info only, not used in the Quiz/Type tests.</p>' +
+        '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia and the Congressional Research Service (R47747, “Admission of States to the Union”) — shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
     mount(v);
