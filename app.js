@@ -121,13 +121,20 @@
     v.appendChild(search); v.appendChild(list);
     function draw(filter) {
       list.innerHTML = '';
-      STATES.filter(s => s.name.toLowerCase().includes(filter.toLowerCase()))
-        .forEach(s => {
-          const row = el('div', 'state-row');
-          row.innerHTML = '<span>' + s.name + '</span><span class="abbr">' + s.abbr + '</span>';
-          row.onclick = () => renderDetail(s);
-          list.appendChild(row);
-        });
+      const f = filter.toLowerCase();
+      STATES.forEach((s, i) => {
+        if (!s.name.toLowerCase().includes(f)) return;
+        const r = (window.REF && window.REF[s.name]) || {};
+        const row = el('div', 'state-row');
+        row.innerHTML =
+          '<span class="row-num">' + (i + 1) + '</span>' +
+          '<span class="row-name">' + s.name + '</span>' +
+          '<span class="row-order">' +
+            (r.order ? '<span class="ord-num">' + r.order + '</span><span class="ord-lbl">state</span>' : '') +
+          '</span>';
+        row.onclick = () => renderDetail(s);
+        list.appendChild(row);
+      });
     }
     search.oninput = () => draw(search.value);
     draw('');
@@ -212,8 +219,34 @@
            '</div>';
   }
 
+  // Move to the state that comes before/after the given one in the A–Z list
+  function goTo(target) {
+    renderDetail(target);
+    window.scrollTo(0, 0);
+  }
+  // Horizontal swipe on a state page = previous / next state
+  function wireSwipe(st) {
+    const root = app();
+    let sx = 0, sy = 0, tracking = false;
+    root.ontouchstart = e => {
+      if (e.touches.length !== 1 || e.target.closest('.gallery, .lightbox, input, textarea')) { tracking = false; return; }
+      tracking = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    };
+    root.ontouchend = e => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      const pos = STATES.findIndex(x => x.name === st.name);
+      if (dx < 0 && pos < STATES.length - 1) goTo(STATES[pos + 1]);
+      else if (dx > 0 && pos > 0) goTo(STATES[pos - 1]);
+    };
+  }
+
   function renderDetail(st) {
     setTitle(st.name); setProgress(0); clearCounter();
+    const pos = STATES.findIndex(x => x.name === st.name);
     const r = (window.REF && window.REF[st.name]) || {};
     const dash = v => (v === undefined || v === null || v === '') ? '—' : v;
 
@@ -265,9 +298,24 @@
         '<div class="addl-body">' + table(extras) + '</div>' +
       '</details>';
 
+    const prev = pos > 0 ? STATES[pos - 1] : null;
+    const next = pos < STATES.length - 1 ? STATES[pos + 1] : null;
+    const navHTML =
+      '<div class="state-nav">' +
+        '<button class="nav-btn" id="prevState"' + (prev ? '' : ' disabled') + '>' +
+          '<span class="nav-dir">‹ Previous</span>' +
+          '<span class="nav-name">' + (prev ? esc(prev.name) : 'First state') + '</span>' +
+        '</button>' +
+        '<button class="nav-btn next" id="nextState"' + (next ? '' : ' disabled') + '>' +
+          '<span class="nav-dir">Next ›</span>' +
+          '<span class="nav-name">' + (next ? esc(next.name) : 'Last state') + '</span>' +
+        '</button>' +
+      '</div>';
+
     const v = el('div', 'view active');
     v.innerHTML =
       '<span class="back-link" id="back">‹ Back to list</span>' +
+      navHTML +
       '<div class="detail-card">' +
         '<h2>' + st.name + '</h2>' +
         '<div class="abbr2">' + st.abbr + ' · FIPS ' + st.fips + '</div>' +
@@ -285,10 +333,18 @@
         '<p class="ref-note">Reference data from Britannica and Crest Capital; state history from Wikipedia and the Congressional Research Service (R47747, “Admission of States to the Union”); photos from Wikimedia Commons. Shown for info only, not used in the Quiz/Type tests.</p>' +
       '</div>';
     v.querySelector('#back').onclick = renderExplore;
+    const pv = v.querySelector('#prevState'), nx = v.querySelector('#nextState');
+    if (prev) pv.onclick = () => goTo(prev);
+    if (next) nx.onclick = () => goTo(next);
     v.querySelectorAll('.gal-card, .attr-item').forEach(card => {
       card.onclick = () => openLightbox(card.getAttribute('data-src'), card.getAttribute('data-cap'));
     });
+    v.insertAdjacentHTML('beforeend', navHTML.replace('id="prevState"', 'id="prevState2"').replace('id="nextState"', 'id="nextState2"'));
+    const pv2 = v.querySelector('#prevState2'), nx2 = v.querySelector('#nextState2');
+    if (prev) pv2.onclick = () => goTo(prev);
+    if (next) nx2.onclick = () => goTo(next);
     mount(v);
+    wireSwipe(st);
   }
 
   // ---- Sessions (Quiz & Type) ----
